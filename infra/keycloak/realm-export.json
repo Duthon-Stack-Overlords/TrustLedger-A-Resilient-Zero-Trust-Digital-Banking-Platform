@@ -1,0 +1,83 @@
+{
+  "realm": "trustledger",
+  "enabled": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "sslRequired": "external",
+  "roles": {
+    "realm": [
+      {
+        "name": "customer",
+        "description": "Retail banking customer"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "trustledger-web",
+      "name": "TrustLedger Web",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/api/auth/callback/keycloak"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "trustledger-mobile",
+      "name": "TrustLedger Mobile",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "trustledger://redirect",
+        "exp://127.0.0.1:19000",
+        "exp://127.0.0.1:19000/--/*",
+        "exp://127.0.0.1:8081",
+        "exp://127.0.0.1:8081/--/*",
+        "http://localhost:8081",
+        "http://localhost:8081/*"
+      ],
+      "webOrigins": ["*"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "amara",
+      "email": "amara@example.com",
+      "firstName": "Amara",
+      "lastName": "Customer",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "requiredActions": ["CONFIGURE_TOTP"],
+      "realmRoles": ["customer", "offline_access", "uma_authorization"]
+    }
+  ]
+}

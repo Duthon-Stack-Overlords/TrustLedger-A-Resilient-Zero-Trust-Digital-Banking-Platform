@@ -1,0 +1,8 @@
+# Claude Code local tool config
+.claude/
+
+# JetBrains IDE
+.idea/
+
+# OS
+.DS_Store

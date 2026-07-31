@@ -1,1 +1,59 @@
-# TrustLedger-A-Resilient-Zero-Trust-Digital-Banking-Platform
+# TrustLedger — A Resilient, Zero-Trust Digital Banking Platform
+
+## Login with MFA (current slice)
+
+This slice implements FR-001 (MFA sign-in), FR-003 (short-lived, auto-refreshing sessions),
+and a seeded MFA-enrollment journey, using Keycloak as the identity provider and Next.js
+as the client.
+
+### Run it
+
+1. Start Keycloak (identity provider):
+
+   ```sh
+   cd infra/keycloak
+   docker compose up -d
+   ```
+
+   Wait for it to be healthy at http://localhost:8080 (admin console login: `admin` / `admin`).
+   The `trustledger` realm, `trustledger-web` client, and a demo user are auto-imported.
+
+2. Start the web app:
+
+   ```sh
+   cd web
+   npm install
+   npm run dev
+   ```
+
+3. Visit http://localhost:3000, click **Verify & Sign In**.
+
+4. Log in with the seeded demo user:
+   - Username: `amara`
+   - Password: `Passw0rd!`
+
+   Keycloak will force TOTP (authenticator app) enrollment on this first login — scan the QR
+   code with any authenticator app (Google Authenticator, Authy, etc.) and enter the generated
+   code to complete sign-in. You'll land on `/dashboard`.
+
+### What's implemented
+
+- Password + TOTP MFA sign-in via Keycloak's browser login flow (FR-001).
+- Short-lived access tokens (5 min) with silent refresh via a `refresh_token` grant, handled
+  in `web/lib/auth.ts` (FR-003).
+- `/dashboard` is protected by `web/middleware.ts` — unauthenticated visitors are redirected
+  to sign-in.
+- Dashboard is a stub: it shows the signed-in user's name and a static balance placeholder.
+  Real account data will come from the Accounts service in a later slice.
+
+### Not yet implemented
+
+- Assisted account-recovery flow (FR-002).
+- Custom Keycloak login theme matching the wireframes pixel-for-pixel.
+- Any backend service (Accounts, Payments, etc.) — this slice is identity/session only.
+
+### Config
+
+Environment variables for the web app live in `web/.env.local` (see `.env.local.example`).
+Dev-only Keycloak realm secrets/credentials in `infra/keycloak/realm-export.json` are
+placeholders for local development and must not be reused in any deployed environment.
