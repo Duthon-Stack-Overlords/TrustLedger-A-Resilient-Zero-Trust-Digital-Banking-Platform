@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { Card } from "@/lib/accounts";
+import { useToast } from "@/components/ToastProvider";
 
 function displayLimit(cents: string | null): string | null {
   if (!cents) return null;
@@ -13,6 +14,7 @@ export function CardList({ initialCards }: { initialCards: Card[] }) {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const { push: pushToast } = useToast();
 
   async function toggle(card: Card) {
     const action = card.status === "ACTIVE" ? "block" : "unblock";
@@ -27,8 +29,13 @@ export function CardList({ initialCards }: { initialCards: Card[] }) {
       startTransition(() => {
         setCards((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
       });
+      pushToast(
+        `Card ${updated.cardNumberMasked} ${action === "block" ? "blocked" : "activated"}.`,
+        "success",
+      );
     } catch {
       setError(`Couldn't ${action} that card — try again.`);
+      pushToast(`Couldn't ${action} that card — try again.`, "error");
     } finally {
       setPendingId(null);
     }

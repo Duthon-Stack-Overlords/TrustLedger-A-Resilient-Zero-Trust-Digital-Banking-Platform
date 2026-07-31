@@ -39,3 +39,27 @@ services:
         config:
           minute: 60
           policy: local
+
+  - name: notification-service
+    url: http://notification-service:3002
+    routes:
+      - name: notification-service-route
+        paths:
+          - /notifications
+        strip_path: false
+    plugins:
+      - name: cors
+        config:
+          origins:
+            - http://localhost:3000
+          methods:
+            - GET
+            - OPTIONS
+          headers:
+            - Authorization
+            - Content-Type
+          credentials: true
+      - name: rate-limiting
+        config:
+          minute: 60
+          policy: local

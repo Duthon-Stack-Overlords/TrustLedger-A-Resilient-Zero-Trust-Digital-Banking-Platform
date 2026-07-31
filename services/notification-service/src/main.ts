@@ -7,6 +7,8 @@ async function bootstrap() {
   const secrets = await loadVaultSecrets("trustledger/notification-service");
   applyToProcessEnv(secrets, {
     database_url: "DATABASE_URL",
+    keycloak_issuer: "KEYCLOAK_ISSUER",
+    keycloak_jwks_uri: "KEYCLOAK_JWKS_URI",
   });
 
   const app = await NestFactory.create(AppModule);
