@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: notifications_db
+      POSTGRES_USER: notifications_app
+      POSTGRES_PASSWORD: notifications_app
+    ports:
+      - "5434:5432"
+    volumes:
+      - notifications_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notifications_app"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - trustledger-net
+
+  notification-service:
+    build: .
+    environment:
+      PORT: 3002
+      DATABASE_URL: postgresql://notifications_app:notifications_app@postgres:5432/notifications_db
+      # Broker lives in infra/docker-compose.yml on the same external
+      # network; the consumer retries connecting on module init regardless
+      # of container start order.
+      KAFKA_BROKERS: kafka:9092
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: trustledger-dev-root-token
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - trustledger-net
+
+volumes:
+  notifications_pg_data:
+
+networks:
+  trustledger-net:
+    name: trustledger-net
+    external: true

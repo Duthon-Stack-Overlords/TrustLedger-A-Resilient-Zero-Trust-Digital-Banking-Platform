@@ -8,15 +8,18 @@ as the client.
 
 ### Run it
 
-1. Start Keycloak (identity provider):
+1. Start shared infra — Keycloak (identity provider), Kong (API gateway), Kafka (event bus),
+   and Vault (dev-mode secrets):
 
    ```sh
-   cd infra/keycloak
+   cd infra
    docker compose up -d
    ```
 
-   Wait for it to be healthy at http://localhost:8080 (admin console login: `admin` / `admin`).
-   The `trustledger` realm, `trustledger-web` client, and a demo user are auto-imported.
+   Wait for Keycloak to be healthy at http://localhost:8080 (admin console login: `admin` / `admin`).
+   The `trustledger` realm, `trustledger-web` client, and a demo user are auto-imported. Kong's
+   proxy listens on :8000, Kafka on :9092, Vault (dev root token `trustledger-dev-root-token`)
+   on :8200 — see `services/account-service/README.md` for how those get used.
 
 2. Start the web app:
 

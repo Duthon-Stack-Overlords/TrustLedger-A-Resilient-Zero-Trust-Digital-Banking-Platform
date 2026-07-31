@@ -48,3 +48,4 @@ volumes:
 networks:
   trustledger-net:
     name: trustledger-net
+    external: true

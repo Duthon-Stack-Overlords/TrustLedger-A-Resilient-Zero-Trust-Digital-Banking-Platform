@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { CacheService } from "../common/cache/cache.service";
+import { KafkaProducerService } from "../events/kafka-producer.service";
 import { TransactionsQueryDto } from "./dto/transactions-query.dto";
 
 const BALANCE_CACHE_TTL_SECONDS = 20;
@@ -23,16 +24,41 @@ function serializeAccount(account: {
   };
 }
 
+function generateAccountNumber(): string {
+  const block = () => Math.floor(1000 + Math.random() * 9000);
+  return `TL-${block()}-${block()}`;
+}
+
 @Injectable()
 export class AccountsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: CacheService,
+    private readonly events: KafkaProducerService,
   ) {}
 
   async listForOwner(ownerSub: string) {
     const accounts = await this.prisma.account.findMany({ where: { ownerSub } });
     return accounts.map(serializeAccount);
+  }
+
+  // First real trigger for account.created.v1 — publishes to Kafka after the
+  // row is committed so notification-service (and future consumers) only
+  // ever learn about accounts that actually exist.
+  async create(ownerSub: string, ownerUsername: string, accountType: "CHECKING" | "SAVINGS", currency: string) {
+    const account = await this.prisma.account.create({
+      data: {
+        ownerSub,
+        ownerUsername,
+        accountNumber: generateAccountNumber(),
+        accountType,
+        currency,
+      },
+    });
+
+    await this.events.publish({ type: "account.created.v1", accountId: account.id, ownerSub });
+
+    return serializeAccount(account);
   }
 
   /**

@@ -1,0 +1,96 @@
+services:
+  # Single-node KRaft-mode broker (no Zookeeper). First consumer is
+  # notification-service (services/notification-service); account-service
+  # publishes account.created.v1 / account.balance-changed.v1 here.
+  kafka:
+    image: apache/kafka:3.7.0
+    environment:
+      KAFKA_NODE_ID: "0"
+      KAFKA_PROCESS_ROLES: controller,broker
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 0@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+    networks:
+      - trustledger-net
+
+  # Dev-mode only: fully in-memory, auto-unsealed, root token fixed below.
+  # NEVER run Vault this way outside local/demo use — no persistence, no
+  # real unseal flow, no TLS. See infra/vault/seed.sh for how secrets get in.
+  vault:
+    image: hashicorp/vault:1.17
+    cap_add:
+      - IPC_LOCK
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: trustledger-dev-root-token
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    ports:
+      - "8200:8200"
+    volumes:
+      - ./vault/seed.sh:/vault/seed.sh:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8200/v1/sys/health?standbyok=true"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - trustledger-net
+
+  # One-shot: writes the KV v2 secrets every other service reads at boot,
+  # then exits. Re-runs (harmlessly, `vault kv put` overwrites) every
+  # `docker compose up`, which is fine since dev-mode Vault has no
+  # persistence across restarts anyway.
+  vault-seed:
+    image: hashicorp/vault:1.17
+    entrypoint: ["sh", "/vault/seed.sh"]
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: trustledger-dev-root-token
+    volumes:
+      - ./vault/seed.sh:/vault/seed.sh:ro
+    depends_on:
+      vault:
+        condition: service_healthy
+    networks:
+      - trustledger-net
+
+  # DB-less/declarative Kong — infra/kong/kong.yml is the single source of
+  # truth for routes/plugins. Deliberately no jwt/key-auth/oauth2 plugin:
+  # Kong forwards Authorization untouched, account-service remains the sole
+  # verifier of every token (NFR-002/003 zero-trust, see jwt.strategy.ts).
+  kong:
+    image: kong:3.7
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /etc/kong/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+    volumes:
+      - ./kong/kong.yml:/etc/kong/kong.yml:ro
+    ports:
+      - "8000:8000" # proxy — this is what web/mobile should call
+      - "8001:8001" # admin API — local convenience only, not for production exposure
+    networks:
+      - trustledger-net
+
+volumes:
+  kafka_data:
+
+networks:
+  trustledger-net:
+    name: trustledger-net
