@@ -12,6 +12,10 @@
       {
         "name": "customer",
         "description": "Retail banking customer"
+      },
+      {
+        "name": "operator",
+        "description": "Internal bank operations staff (FR-019/020/021 audit + ops access)"
       }
     ]
   },

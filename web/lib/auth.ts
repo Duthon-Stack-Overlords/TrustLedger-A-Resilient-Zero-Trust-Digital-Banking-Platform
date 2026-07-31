@@ -57,7 +57,14 @@ export const authOptions: NextAuthOptions = {
           ...token,
           accessToken: account.access_token,
           refreshToken: account.refresh_token,
-          accessTokenExpires: Date.now() + (account.expires_in as number) * 1000,
+          // account.expires_at is next-auth's normalized field for OAuth
+          // providers — an absolute Unix-epoch timestamp in SECONDS.
+          // account.expires_in does NOT exist here (it's a non-enumerable
+          // getter on the underlying openid-client TokenSet, dropped when
+          // next-auth spreads it into a plain object) — using it silently
+          // produced NaN, which made every request think the token was
+          // already expired and forced an unnecessary refresh.
+          accessTokenExpires: (account.expires_at as number) * 1000,
         };
       }
 
