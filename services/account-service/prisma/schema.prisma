@@ -1,0 +1,126 @@
+// Account Service owns this schema exclusively — no other TrustLedger service
+// may read or write accounts_db directly (event bus only, per the blueprint's
+// no-shared-database rule).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+}
+
+enum AccountStatus {
+  ACTIVE
+  FROZEN
+  CLOSED
+}
+
+enum TransactionDirection {
+  CREDIT
+  DEBIT
+}
+
+enum CardStatus {
+  ACTIVE
+  BLOCKED
+}
+
+// owner_sub is designed as the Citus distribution key for a future
+// multi-node sharded deployment — every row a customer owns is co-located
+// on the same shard, so per-customer queries never fan out cross-shard.
+model Account {
+  id             String        @id @default(uuid())
+  ownerSub       String        @map("owner_sub")
+  ownerUsername  String        @map("owner_username")
+  accountNumber  String        @unique @map("account_number")
+  accountType    AccountType   @map("account_type")
+  currency       String        @default("USD")
+  balanceCents   BigInt        @default(0) @map("balance_cents")
+  status         AccountStatus @default(ACTIVE)
+  version        Int           @default(0) // optimistic concurrency
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  transactions   Transaction[]
+  linkedAccounts LinkedAccount[]
+  cards          Card[]
+
+  @@index([ownerSub])
+  @@map("accounts")
+}
+
+model Transaction {
+  id                  String               @id @default(uuid())
+  accountId            String               @map("account_id")
+  ownerSub             String               @map("owner_sub")
+  direction             TransactionDirection
+  amountCents           BigInt               @map("amount_cents")
+  runningBalanceCents  BigInt               @map("running_balance_cents")
+  description           String
+  counterparty          String?
+  occurredAt            DateTime             @default(now()) @map("occurred_at")
+
+  account Account @relation(fields: [accountId], references: [id])
+
+  @@index([ownerSub])
+  @@index([accountId, occurredAt])
+  @@map("transactions")
+}
+
+// Metadata only — no external aggregator credentials are stored here.
+model LinkedAccount {
+  id            String   @id @default(uuid())
+  accountId     String   @map("account_id")
+  ownerSub      String   @map("owner_sub")
+  institutionName String @map("institution_name")
+  externalAccountNumberMasked String @map("external_account_number_masked")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  account Account @relation(fields: [accountId], references: [id])
+
+  @@index([ownerSub])
+  @@map("linked_accounts")
+}
+
+// Card metadata + a simple block/unblock flag only. PIN reset and physical
+// card/HSM operations (FR-015) belong to a future ATM/Card-network service.
+model Card {
+  id                     String     @id @default(uuid())
+  accountId              String     @map("account_id")
+  ownerSub               String     @map("owner_sub")
+  cardNumberMasked       String     @map("card_number_masked")
+  cardType               String     @map("card_type") // DEBIT | VIRTUAL
+  status                 CardStatus @default(ACTIVE)
+  monthlySpendLimitCents BigInt?    @map("monthly_spend_limit_cents")
+  createdAt              DateTime   @default(now()) @map("created_at")
+  updatedAt              DateTime   @updatedAt @map("updated_at")
+
+  account Account @relation(fields: [accountId], references: [id])
+
+  @@index([ownerSub])
+  @@map("cards")
+}
+
+// Append-only, immutable audit trail (NFR-004/NFR-024). The application's
+// runtime DB role has INSERT + SELECT only — UPDATE/DELETE are revoked at
+// the database level in the migration SQL, not just enforced in app code.
+model AuditLog {
+  id           String   @id @default(uuid())
+  actorSub     String   @map("actor_sub")
+  action       String
+  resourceType String   @map("resource_type")
+  resourceId   String   @map("resource_id")
+  metadata     Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([actorSub])
+  @@index([resourceType, resourceId])
+  @@map("audit_log")
+}

@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: citusdata/citus:12.1
+    environment:
+      POSTGRES_DB: accounts_db
+      POSTGRES_USER: accounts_migrator
+      POSTGRES_PASSWORD: accounts_migrator
+    ports:
+      - "5433:5432"
+    volumes:
+      - accounts_pg_data:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accounts_migrator"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - trustledger-net
+
+  account-service:
+    build: .
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgresql://accounts_migrator:accounts_migrator@postgres:5432/accounts_db
+      RUNTIME_DATABASE_URL: postgresql://accounts_app:accounts_app@postgres:5432/accounts_db
+      # Keycloak's start-dev host is derived per-request (KC_HOSTNAME_STRICT=false),
+      # so both the browser-facing issuer and this in-network JWKS URL resolve
+      # to the same realm — but the issuer string in issued tokens is whatever
+      # host the client actually used to log in (localhost:8080 for the web app).
+      KEYCLOAK_ISSUER: http://localhost:8080/realms/trustledger
+      KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/trustledger/protocol/openid-connect/certs
+      REDIS_URL: ""
+      KAFKA_BROKERS: ""
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - trustledger-net
+
+volumes:
+  accounts_pg_data:
+
+networks:
+  trustledger-net:
+    name: trustledger-net
+    external: true
