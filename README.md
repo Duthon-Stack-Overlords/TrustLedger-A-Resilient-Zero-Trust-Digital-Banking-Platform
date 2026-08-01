@@ -1,5 +1,14 @@
 # TrustLedger — A Resilient, Zero-Trust Digital Banking Platform
 
+## Running on Kubernetes instead of docker-compose
+
+`terraform/` provisions the same stack described below as a local Kubernetes
+cluster (`kind`) via Terraform — the concrete implementation of NFR-012
+(infra as code) and NFR-017 (containerized workloads on Kubernetes). See
+[`terraform/README.md`](terraform/README.md) for setup and usage; the two
+options are equivalent for local dev, just pick one (both bind the same
+localhost ports, so don't run them at the same time).
+
 ## Login with MFA (current slice)
 
 This slice implements FR-001 (MFA sign-in), FR-003 (short-lived, auto-refreshing sessions),

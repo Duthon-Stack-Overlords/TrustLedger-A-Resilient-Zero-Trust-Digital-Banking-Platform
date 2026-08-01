@@ -1,0 +1,26 @@
+# Copy this file to terraform.tfvars (gitignored — never commit the copy)
+# and fill in real values before running `terraform apply`.
+#
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# These are local dev/demo values — nothing here needs to be a "strong"
+# secret, but they must not be hardcoded into the .tf files or committed to
+# source control (see the "is this best practice" fix pass in the repo's
+# commit history for why).
+
+vault_root_token = "trustledger-dev-root-token"
+
+accounts_migrator_password = "accounts_migrator"
+
+# Must match services/account-service/docker/postgres-init/01-app-role.sql
+# ("CREATE ROLE accounts_app LOGIN PASSWORD '...'") — that file is shared
+# with the docker-compose stack, so don't change this without updating it.
+accounts_app_password = "accounts_app"
+
+notifications_app_password = "notifications_app"
+
+keycloak_db_password = "keycloak"
+
+keycloak_admin_password = "admin"
+
+web_nextauth_secret = "clMxhDpW1wF6Tm/nK5weW3yCFoCezN8ykDjuMs2rxrU="

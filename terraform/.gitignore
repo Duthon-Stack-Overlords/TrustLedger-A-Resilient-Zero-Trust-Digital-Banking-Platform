@@ -1,0 +1,12 @@
+# Local Terraform working state — never shared, may contain secrets in plaintext.
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!terraform.tfvars.example
+tfplan
+apply.log
+*-config
