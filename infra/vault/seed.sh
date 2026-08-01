@@ -22,7 +22,9 @@ vault kv put secret/trustledger/account-service \
   keycloak_jwks_uri="http://keycloak:8080/realms/trustledger/protocol/openid-connect/certs"
 
 vault kv put secret/trustledger/notification-service \
-  database_url="postgresql://notifications_app:notifications_app@postgres:5432/notifications_db"
+  database_url="postgresql://notifications_app:notifications_app@postgres:5432/notifications_db" \
+  keycloak_issuer="http://localhost:8080/realms/trustledger" \
+  keycloak_jwks_uri="http://keycloak:8080/realms/trustledger/protocol/openid-connect/certs"
 
 vault kv put secret/trustledger/web \
   nextauth_secret="clMxhDpW1wF6Tm/nK5weW3yCFoCezN8ykDjuMs2rxrU=" \

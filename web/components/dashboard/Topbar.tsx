@@ -1,4 +1,6 @@
 import { SignOutButton } from "@/app/dashboard/sign-out-button";
+import { NotificationBell } from "@/components/dashboard/NotificationBell";
+import type { Notification } from "@/lib/notifications";
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -8,7 +10,7 @@ function initials(name: string) {
     .join("");
 }
 
-export function Topbar({ name }: { name: string }) {
+export function Topbar({ name, initialNotifications }: { name: string; initialNotifications: Notification[] }) {
   return (
     <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3.5 dark:border-slate-800 dark:bg-ink-800 md:px-8">
       <div className="flex items-center gap-2 md:hidden">
@@ -22,6 +24,7 @@ export function Topbar({ name }: { name: string }) {
       </div>
 
       <div className="flex items-center gap-3">
+        <NotificationBell initialNotifications={initialNotifications} />
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">
             {initials(name)}
