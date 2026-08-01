@@ -22,16 +22,24 @@ services:
     build: .
     environment:
       PORT: 3001
+      # DATABASE_URL/RUNTIME_DATABASE_URL stay set directly here (not
+      # Vault-only): `prisma migrate`/`prisma db execute`/seed all run via
+      # `docker compose exec` as one-off CLI invocations that never go
+      # through main.ts's Vault fetch, so they need a real DATABASE_URL in
+      # the container's actual environment regardless.
       DATABASE_URL: postgresql://accounts_migrator:accounts_migrator@postgres:5432/accounts_db
       RUNTIME_DATABASE_URL: postgresql://accounts_app:accounts_app@postgres:5432/accounts_db
-      # Keycloak's start-dev host is derived per-request (KC_HOSTNAME_STRICT=false),
-      # so both the browser-facing issuer and this in-network JWKS URL resolve
-      # to the same realm — but the issuer string in issued tokens is whatever
-      # host the client actually used to log in (localhost:8080 for the web app).
-      KEYCLOAK_ISSUER: http://localhost:8080/realms/trustledger
-      KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/trustledger/protocol/openid-connect/certs
+      # KEYCLOAK_ISSUER/KEYCLOAK_JWKS_URI ARE Vault-only, though — nothing
+      # else in this container needs them outside the Nest app, so this is
+      # what actually exercises the Vault fetch in main.ts (secret/trustledger/account-service,
+      # seeded by infra/vault/seed.sh).
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: trustledger-dev-root-token
       REDIS_URL: ""
-      KAFKA_BROKERS: ""
+      # Broker lives in infra/docker-compose.yml on the same external
+      # network; no cross-compose depends_on possible, so the producer's
+      # existing connect-on-first-publish retry covers startup ordering.
+      KAFKA_BROKERS: kafka:9092
     ports:
       - "3001:3001"
     depends_on:

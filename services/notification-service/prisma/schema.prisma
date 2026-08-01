@@ -1,0 +1,29 @@
+// notification-service owns this schema exclusively — it only learns about
+// accounts via Kafka events published by account-service, never by reading
+// accounts_db directly (event bus only, per the blueprint's
+// no-shared-database rule).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum NotificationType {
+  ACCOUNT_CREATED
+  BALANCE_CHANGED
+}
+
+model Notification {
+  id         String           @id @default(uuid())
+  ownerSub   String           @map("owner_sub")
+  type       NotificationType
+  payload    Json
+  consumedAt DateTime         @default(now()) @map("consumed_at")
+
+  @@index([ownerSub])
+  @@map("notifications")
+}

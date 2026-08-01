@@ -6,3 +6,6 @@
 
 # OS
 .DS_Store
+
+# scripts/dev-up.sh runtime state (web dev server pid/log)
+.trustledger-dev/

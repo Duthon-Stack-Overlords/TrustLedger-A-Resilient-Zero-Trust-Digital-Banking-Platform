@@ -1,0 +1,41 @@
+_format_version: "3.0"
+
+# Declarative (DB-less) Kong config — single source of truth for routing.
+#
+# Deliberately no jwt/key-auth/oauth2 plugin, and no request-transformer
+# that touches the Authorization header: Kong must forward the JWT
+# unmodified so account-service's own JWKS-based guard (src/auth/jwt.strategy.ts)
+# remains the sole verifier of every token (NFR-002/003 zero-trust). Kong's
+# job here is edge concerns only — CORS and rate-limiting — never auth.
+
+services:
+  - name: account-service
+    url: http://account-service:3001
+    routes:
+      - name: account-service-route
+        paths:
+          - /accounts
+          - /cards
+          - /linked-accounts
+          - /audit-log
+          - /healthz
+          - /readyz
+        strip_path: false
+    plugins:
+      - name: cors
+        config:
+          origins:
+            - http://localhost:3000
+          methods:
+            - GET
+            - POST
+            - DELETE
+            - OPTIONS
+          headers:
+            - Authorization
+            - Content-Type
+          credentials: true
+      - name: rate-limiting
+        config:
+          minute: 60
+          policy: local
